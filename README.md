@@ -1,75 +1,78 @@
-# DriveFlex Prestige — Enhanced Vehicle Rental System
+# DriveFlex Prestige
 
-A Flask + MySQL vehicle-rental website using the existing DriveFlex Prestige dark obsidian and champagne-gold interface.
+Flask vehicle-rental website backed by TiDB Cloud (MySQL-compatible). Vehicle cards, filters, hub names, and vehicle detail pages read their values from TiDB; the application does not show hard-coded fleet data when the database is unavailable.
 
-## Stack
-- Python 3 / Flask
-- MySQL (`mysql-connector-python`)
-- HTML, Jinja templates, CSS and vanilla JavaScript
+## Code is separated by purpose
 
-## Setup in VS Code
+- **Database upload:** `database/schema.sql` — tables for the website, four pickup hubs, and 19 initial vehicles with lower daily rates.
+- **Website:** `app.py`, `db.py`, `templates/`, and `static/`.
+- **Configuration:** copy `.env.example` to `.env`, then fill in your TiDB connection values. Do not upload `.env` to GitHub.
 
-1. Extract the ZIP and open the `driveflex_prestige` folder in VS Code.
-2. Create and activate a virtual environment:
-   ```powershell
-   py -m venv .venv
-   .venv\Scripts\Activate.ps1
-   ```
-3. Install dependencies:
-   ```powershell
-   pip install -r requirements.txt
-   ```
-4. Create the database using MySQL Workbench or the MySQL terminal:
+## TiDB Cloud setup
+
+1. Create a TiDB Cloud cluster and a database user with permission to create tables and read/write the selected database.
+2. Get the cluster's SQL host, port, user, and password from TiDB Cloud. Serverless clusters commonly use port `4000`.
+3. Download the TiDB CA certificate from the cluster's connection instructions and set `DB_SSL_CA` to its local path. Certificate and hostname verification are enabled when this value is set.
+4. Open `database/schema.sql` in TiDB Cloud's SQL editor, select the target cluster, and run it against a **new/empty database**. The script creates `driveflex_prestige`, tables, hubs, and starter vehicles. Do not rerun it on a live database as a schema-upgrade process.
+5. Copy `.env.example` to `.env`. Fill in `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, and `DB_SSL_CA`. Set `SECRET_KEY` to a long random secret. Set `SESSION_COOKIE_SECURE=1` when using HTTPS.
+
+The starter vehicle rates are INR 9,000–25,000 per day. Vehicle attributes and these rates are database records; edit them in TiDB to update what the website displays.
+
+## Create your first administrator
+
+1. Start the website and register an account from the **Apply for Membership** page.
+2. In TiDB, grant admin role only to your own registered email:
+
    ```sql
-   SOURCE database/schema.sql;
+   USE driveflex_prestige;
+   UPDATE users
+   SET role = 'admin'
+   WHERE email = 'your-admin-email@example.com';
    ```
-   If you already have the original DriveFlex database and data, do **not** import the full schema again. Run the additive migration once instead:
-   ```sql
-   SOURCE database/upgrade_features.sql;
-   ```
-5. Copy `.env.example` to `.env`, then enter your own MySQL credentials and a long random `SECRET_KEY`.
-6. Start the website:
-   ```powershell
-   python app.py
-   ```
-7. Open `http://127.0.0.1:5000`.
 
-## Demo accounts (fresh schema)
-- Customer: `member@driveflex.in` / `prestige123`
-- Admin: `admin@driveflex.in` / `prestige123`
+3. Sign out and sign back in. The application reloads the account role from TiDB on each request.
 
-Change these credentials before deploying. The seeded password hashes in the fresh schema are valid Werkzeug PBKDF2 hashes.
+All accounts are stored in TiDB. Login state uses Flask's signed session cookie; passwords are stored as Werkzeug password hashes. There are no built-in demo credentials.
 
-## Added customer features
-- Date/time-based booking with server-side date validation and database locking.
-- Availability checking against overlapping active bookings and scheduled maintenance.
-- Booking modification with overlap checks and payment/refund adjustments.
-- Booking cancellation with ownership validation and refund review workflow.
-- Payment and refund history.
-- Favourite vehicles and loyalty points.
-- Support tickets and admin replies.
-- KYC document submission and admin verification.
-- In-app pickup reminders (created when a customer opens the dashboard within 24 hours of pickup) and notifications.
-- Downloadable HTML invoices (open/print, or save as PDF from the browser).
-- Pickup/return damage records and customer disputes.
-- Reviews submitted for moderation.
+## Run the website locally
 
-## Added admin features
-- Customer and staff lists; create staff accounts.
-- Vehicle pricing/status editing and safe deletion (vehicles with booking history must be retired).
-- Booking status approval and date modification.
-- Payment and refund review.
-- KYC verification.
-- Damage register and dispute review.
-- Support ticket management and replies.
-- Review moderation.
-- Coupon creation and activation/deactivation.
-- Maintenance scheduling and status updates.
-- Monthly collected-payment revenue report and chart.
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+# Edit .env with your TiDB details and secret.
+python app.py
+```
 
-## Important payment and security notes
-- Checkout creates a pending payment record. The **Simulate Successful Demo Payment** button is a development-only demonstration; it does not charge a card or move money.
-- A real payment gateway (for example Razorpay or Stripe), verified server-side payment callbacks, webhook signature validation, and a real refund provider must be integrated before production use. Refund approval in this project is a database workflow, not a bank transfer.
-- Uploaded KYC files are stored in the local `uploads` directory and are downloadable only by admin/staff through the protected route. Use private object storage, encryption, access logging, retention controls, and HTTPS before handling real identity documents.
-- Set a strong random `SECRET_KEY`; do not commit `.env` or uploaded KYC files to source control.
-- The additive migration is intended to be run once on an existing original DriveFlex database. Back up the database before applying it.
+Open `http://127.0.0.1:5000`. Keep `SESSION_COOKIE_SECURE=0` for local HTTP; enable it only behind HTTPS.
+
+## Publish website code to GitHub
+
+Upload the website source and the SQL separately in the same repository:
+
+```text
+app.py
+db.py
+requirements.txt
+templates/
+static/
+database/schema.sql
+README.md
+.env.example
+```
+
+Do not upload `.env`, `.venv/`, uploaded KYC documents, or database credentials. The existing `.gitignore` excludes these local/private files. To publish from this folder, create a GitHub repository, then use its provided remote URL:
+
+```powershell
+git init
+git add app.py db.py requirements.txt templates static database/schema.sql README.md .env.example .gitignore
+git commit -m "Connect DriveFlex to TiDB"
+git branch -M main
+git remote add origin https://github.com/YOUR-USER/YOUR-REPOSITORY.git
+git push -u origin main
+```
+
+## Payments and deployment
+
+The demo payment endpoint is not a real payment gateway. Do not accept real payments or identity documents in production until a gateway, verified payment callbacks, CSRF protection, secure document storage, HTTPS, and deployment-grade monitoring are configured. Run Flask behind a production WSGI server rather than the built-in development server.

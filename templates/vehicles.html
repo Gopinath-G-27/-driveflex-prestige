@@ -17,7 +17,7 @@
                 <div class="form-group">
                     <label>Category</label>
                     <select name="category" class="select-dark">
-                        {% for cat in ['All', 'Supercars', 'Luxury SUVs', 'Grand Tourers', 'Ultra-Luxury Sedans', 'Chauffeur Elite'] %}
+                        {% for cat in ['All', 'Supercars', 'Luxury SUVs', 'Grand Tourers', 'Ultra-Luxury Sedans', 'Chauffeur Elite', 'Sports Cars'] %}
                             <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
                         {% endfor %}
                     </select>
@@ -45,7 +45,7 @@
                 <div class="form-group">
                     <label>Powertrain</label>
                     <select name="fuel" class="select-dark">
-                        {% for f in ['All', 'Petrol', 'Electric', 'Hybrid'] %}
+                        {% for f in ['All', 'Petrol', 'Electric', 'Hybrid', 'Diesel'] %}
                             <option value="{{ f }}" {% if selected_fuel == f %}selected{% endif %}>{{ f }}</option>
                         {% endfor %}
                     </select>
@@ -53,7 +53,7 @@
 
                 <div class="form-group">
                     <label>Max Daily Rate (₹)</label>
-                    <input type="number" name="max_price" class="input-dark mono" value="{{ max_price }}" step="5000">
+                    <input type="number" name="max_price" class="input-dark mono" value="{{ max_price }}" min="1" step="500">
                 </div>
 
                 <button type="submit" class="btn-gold" style="width: 100%;">Apply Criteria</button>
@@ -93,7 +93,7 @@
                         </div>
                         <div style="display: flex; gap: 10px;">
                             <a href="{{ url_for('vehicle_details', vehicle_id=v.id) }}" class="btn-outline-gold">View Specs</a>
-                            <a href="{{ url_for('checkout', vehicle_id=v.id) }}" class="btn-gold">Reserve Now</a>
+                            <a href="{{ url_for('vehicle_details', vehicle_id=v.id) }}" class="btn-gold">View & Reserve</a>
                         </div>
                     </div>
                 </div>

@@ -4,21 +4,74 @@ import string
 import math
 from datetime import datetime, timedelta, date
 from functools import wraps
+from urllib.parse import urlparse
 from flask import Flask, render_template, request, redirect, url_for, session, flash, abort, make_response, send_from_directory
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
-from db import get_db_connection
+from db import DatabaseUnavailable, get_db_connection
 
 app = Flask(__name__)
-app.secret_key = os.getenv("SECRET_KEY", "change-this-secret-before-deployment")
+app.secret_key = os.getenv("SECRET_KEY")
+if not app.secret_key:
+    raise RuntimeError("Set a strong SECRET_KEY in the environment before starting the website.")
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.getenv("SESSION_COOKIE_SECURE", "0").lower() in {
+    "1", "true", "yes"
+}
+app.permanent_session_lifetime = timedelta(hours=8)
 app.config["UPLOAD_FOLDER"] = os.path.join("uploads")
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
 
-# ---------- Fallback In-Memory Demo Store (if MySQL service is not yet started) ----------
+@app.errorhandler(DatabaseUnavailable)
+def database_unavailable(error):
+    app.logger.warning("Database unavailable: %s", error)
+    response = make_response(
+        "<!doctype html><html lang='en'><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+        "<title>Database unavailable — DriveFlex Prestige</title>"
+        "<body style='font:16px sans-serif;max-width:640px;margin:12vh auto;padding:24px'>"
+        "<h1>DriveFlex is temporarily unavailable</h1>"
+        "<p>We could not load the fleet database. Please check the TiDB connection "
+        "configuration and try again.</p></body></html>",
+        503,
+    )
+    response.headers["Retry-After"] = "60"
+    return response
+
+
+@app.before_request
+def refresh_session_user():
+    if request.endpoint == "static":
+        return
+
+    user_id = session.get("user_id")
+    if user_id is None:
+        session.pop("user", None)
+        return
+
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT id,full_name,email,phone,role,membership_tier,kyc_status,dob,address,"
+            "dl_number,dl_expiry,dl_front_path,dl_back_path,id_proof_path "
+            "FROM users WHERE id=%s",
+            (user_id,),
+        )
+        user = cursor.fetchone()
+        if user is None:
+            session.clear()
+        else:
+            session["user"] = user
+    finally:
+        cursor.close()
+        conn.close()
+
+
+# ---------- Legacy demo fixtures; public fleet routes read from TiDB only ----------
 DEMO_HUBS = [
     {"id": 1, "name": "Mumbai Worli Prestige Lounge", "city": "Mumbai", "address": "Dr. Annie Besant Rd, Worli, Mumbai 400018", "open_hours": "07:00 AM - 11:00 PM", "phone": "+91 22 4000 8820"},
     {"id": 2, "name": "Bengaluru UB City Flagship Hub", "city": "Bengaluru", "address": "24 Vittal Mallya Rd, Ashok Nagar, Bengaluru 560001", "open_hours": "08:00 AM - 10:30 PM", "phone": "+91 80 4112 9900"},
@@ -41,94 +94,73 @@ DEMO_BOOKINGS = [
     {"id": 3, "booking_code": "DFP-58812-BL", "user_id": 1, "customer_name": "Alexander Sterling", "vehicle_id": 3, "vehicle_name": "2025 Ferrari Roma Spider", "plate_number": "KA-01-DF-0911", "vehicle_image": DEMO_VEHICLES[2]["image_url"], "engine_spec": "3.9L V8 Twin-Turbo", "horsepower": 612, "hub_name": "Bengaluru UB City Flagship Hub", "hub_address": "24 Vittal Mallya Rd, Bengaluru", "pickup_datetime": "2026-08-12 11:00", "dropoff_datetime": "2026-08-15 16:00", "days": 3, "base_amount": 285000.0, "addons_amount": 15000.0, "discount_amount": 0.0, "tax_amount": 54000.0, "deposit_amount": 175000.0, "total_paid": 354000.0, "payment_method": "Visa •••• 4242", "status": "Completed", "deposit_status": "Refunded"},
 ]
 
-DEMO_USERS = {
-    "member@driveflex.in": {"id": 1, "full_name": "Alexander Sterling", "email": "member@driveflex.in", "phone": "+91 98201 55410", "password": "prestige123", "dob": "1994-05-14", "address": "42 Altamount Road, Cumballa Hill, Mumbai", "role": "customer", "membership_tier": "Prestige Gold", "kyc_status": "Verified", "dl_number": "MH-01-20210083921", "dl_expiry": "2032-09-24"},
-    "admin@driveflex.in": {"id": 2, "full_name": "Sarah Jenkins", "email": "admin@driveflex.in", "phone": "+91 98201 99001", "password": "prestige123", "dob": "1989-11-02", "address": "DriveFlex HQ, Worli, Mumbai", "role": "admin", "membership_tier": "Black Concierge", "kyc_status": "Verified", "dl_number": "MH-01-20180044112", "dl_expiry": "2031-06-15"},
-}
-
-
-# ---------- Data Access Helpers (MySQL First, Automatic Fallback) ----------
+# ---------- TiDB Data Access Helpers ----------
 def fetch_hubs():
     conn = get_db_connection()
-    if conn:
+    try:
         cursor = conn.cursor(dictionary=True)
-        cursor.execute("SELECT * FROM hubs ORDER BY id ASC")
-        rows = cursor.fetchall()
-        cursor.close()
+        try:
+            cursor.execute("SELECT * FROM hubs ORDER BY id ASC")
+            return cursor.fetchall()
+        finally:
+            cursor.close()
+    finally:
         conn.close()
-        return rows
-    return DEMO_HUBS
 
 
 def fetch_vehicles(category=None, hub_id=None, brand=None, fuel=None, max_price=None, search_q=None):
     conn = get_db_connection()
-    if conn:
+    try:
         cursor = conn.cursor(dictionary=True)
-        query = (
-            "SELECT v.*, h.name AS hub_name, h.city AS hub_city "
-            "FROM vehicles v JOIN hubs h ON v.hub_id = h.id WHERE 1=1"
-        )
-        params = []
-        if category and category != "All":
-            query += " AND v.category = %s"
-            params.append(category)
-        if hub_id:
-            query += " AND v.hub_id = %s"
-            params.append(int(hub_id))
-        if brand and brand != "All":
-            query += " AND v.brand = %s"
-            params.append(brand)
-        if fuel and fuel != "All":
-            query += " AND v.fuel_type = %s"
-            params.append(fuel)
-        if max_price:
-            query += " AND v.daily_rate <= %s"
-            params.append(float(max_price))
-        if search_q:
-            query += " AND (v.name LIKE %s OR v.plate_number LIKE %s OR v.brand LIKE %s)"
-            like_q = f"%{search_q}%"
-            params.extend([like_q, like_q, like_q])
-        query += " ORDER BY v.id ASC"
-        cursor.execute(query, params)
-        rows = cursor.fetchall()
-        cursor.close()
+        try:
+            query = (
+                "SELECT v.*, h.name AS hub_name, h.city AS hub_city "
+                "FROM vehicles v JOIN hubs h ON v.hub_id = h.id WHERE 1=1"
+            )
+            params = []
+            if category and category != "All":
+                query += " AND v.category = %s"
+                params.append(category)
+            if hub_id:
+                query += " AND v.hub_id = %s"
+                params.append(int(hub_id))
+            if brand and brand != "All":
+                query += " AND v.brand = %s"
+                params.append(brand)
+            if fuel and fuel != "All":
+                query += " AND v.fuel_type = %s"
+                params.append(fuel)
+            if max_price:
+                query += " AND v.daily_rate <= %s"
+                params.append(float(max_price))
+            if search_q:
+                query += " AND (v.name LIKE %s OR v.plate_number LIKE %s OR v.brand LIKE %s)"
+                like_q = f"%{search_q}%"
+                params.extend([like_q, like_q, like_q])
+            query += " ORDER BY v.daily_rate ASC, v.id ASC"
+            cursor.execute(query, params)
+            return cursor.fetchall()
+        finally:
+            cursor.close()
+    finally:
         conn.close()
-        return rows
-
-    results = list(DEMO_VEHICLES)
-    if category and category != "All":
-        results = [v for v in results if v["category"] == category]
-    if hub_id:
-        results = [v for v in results if v["hub_id"] == int(hub_id)]
-    if brand and brand != "All":
-        results = [v for v in results if v["brand"] == brand]
-    if fuel and fuel != "All":
-        results = [v for v in results if v["fuel_type"] == fuel]
-    if max_price:
-        results = [v for v in results if v["daily_rate"] <= float(max_price)]
-    if search_q:
-        q = search_q.lower()
-        results = [v for v in results if q in v["name"].lower() or q in v["plate_number"].lower()]
-    return results
 
 
 def fetch_vehicle_by_id(vehicle_id):
     conn = get_db_connection()
-    if conn:
+    try:
         cursor = conn.cursor(dictionary=True)
-        cursor.execute(
-            "SELECT v.*, h.name AS hub_name, h.city AS hub_city, h.address AS hub_address "
-            "FROM vehicles v JOIN hubs h ON v.hub_id = h.id WHERE v.id = %s",
-            (vehicle_id,)
-        )
-        row = cursor.fetchone()
-        cursor.close()
+        try:
+            cursor.execute(
+                "SELECT v.*, h.name AS hub_name, h.city AS hub_city, h.address AS hub_address "
+                "FROM vehicles v JOIN hubs h ON v.hub_id = h.id WHERE v.id = %s",
+                (vehicle_id,)
+            )
+            return cursor.fetchone()
+        finally:
+            cursor.close()
+    finally:
         conn.close()
-        return row
-    for v in DEMO_VEHICLES:
-        if v["id"] == int(vehicle_id):
-            return v
-    return None
 
 
 def fetch_bookings(user_id=None):
@@ -214,6 +246,13 @@ def admin_required(f):
     return decorated
 
 
+def is_safe_redirect_target(target):
+    if not target:
+        return False
+    parsed = urlparse(target)
+    return not parsed.scheme and not parsed.netloc and target.startswith("/") and not target.startswith("//")
+
+
 @app.route("/")
 def home():
     vehicles = fetch_vehicles()[:4]
@@ -223,19 +262,27 @@ def home():
 @app.route("/vehicles")
 def vehicles_list():
     category = request.args.get("category", "All")
-    hub_id = request.args.get("hub_id", "")
+    hub_raw = request.args.get("hub_id", "").strip()
+    price_raw = request.args.get("max_price", "").strip()
     brand = request.args.get("brand", "All")
     fuel = request.args.get("fuel", "All")
-    max_price = request.args.get("max_price", "")
-    vehicles = fetch_vehicles(category=category, hub_id=hub_id, brand=brand, fuel=fuel, max_price=max_price)
+    try:
+        hub_id = int(hub_raw) if hub_raw else None
+        max_price = float(price_raw) if price_raw else None
+    except ValueError:
+        abort(400)
+    if hub_id is not None and hub_id < 1 or max_price is not None and max_price <= 0:
+        abort(400)
+    price_limit = max_price if max_price is not None else 25000
+    vehicles = fetch_vehicles(category=category, hub_id=hub_id, brand=brand, fuel=fuel, max_price=price_limit)
     return render_template(
         "vehicles.html",
         vehicles=vehicles,
         selected_category=category,
-        selected_hub=hub_id,
+        selected_hub=hub_id or "",
         selected_brand=brand,
         selected_fuel=fuel,
-        max_price=max_price or 150000
+        max_price=price_limit
     )
 
 
@@ -387,24 +434,33 @@ def login():
         password = request.form.get("password", "")
 
         conn = get_db_connection()
-        if conn:
+        try:
             cursor = conn.cursor(dictionary=True)
-            cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
-            user = cursor.fetchone()
-            cursor.close()
+            try:
+                cursor.execute(
+                    "SELECT id,full_name,email,phone,role,membership_tier,kyc_status,dob,address,"
+                    "dl_number,dl_expiry,dl_front_path,dl_back_path,id_proof_path,password_hash "
+                    "FROM users WHERE email=%s",
+                    (email,),
+                )
+                user = cursor.fetchone()
+            finally:
+                cursor.close()
+        finally:
             conn.close()
-            if user and check_password_hash(user["password_hash"], password):
-                user.pop("password_hash", None)
-                session["user"] = user
-                return redirect(url_for("admin_dashboard" if user["role"] in ("admin", "staff") else "dashboard_trips"))
 
-        if email in DEMO_USERS and DEMO_USERS[email]["password"] == password:
-            u = dict(DEMO_USERS[email])
-            u.pop("password", None)
-            session["user"] = u
-            return redirect(url_for("admin_dashboard" if u["role"] in ("admin", "staff") else "dashboard_trips"))
+        if user and check_password_hash(user["password_hash"], password):
+            user.pop("password_hash", None)
+            session.clear()
+            session["user_id"] = user["id"]
+            session["user"] = user
+            session.permanent = True
+            requested_next = request.args.get("next", "")
+            if is_safe_redirect_target(requested_next):
+                return redirect(requested_next)
+            return redirect(url_for("admin_dashboard" if user["role"] in ("admin", "staff") else "dashboard_trips"))
 
-        flash("Invalid credentials. Try member@driveflex.in or admin@driveflex.in (password: prestige123)")
+        flash("Invalid email or password.")
     return render_template("login.html")
 
 
@@ -421,29 +477,27 @@ def register():
         pw_hash = generate_password_hash(password)
 
         conn = get_db_connection()
-        if conn:
+        try:
             cursor = conn.cursor(dictionary=True)
             cursor.execute("SELECT id FROM users WHERE email=%s", (email,))
             if cursor.fetchone():
-                cursor.close(); conn.close(); flash("That email address is already registered."); return render_template("register.html")
+                flash("That email address is already registered.")
+                return render_template("register.html")
             cursor.close()
             cursor = conn.cursor()
             cursor.execute(
-                "INSERT INTO users (full_name, email, phone, password_hash) VALUES (%s,%s,%s,%s)",
-                (full_name, email, phone, pw_hash)
+                "INSERT INTO users (full_name,email,phone,password_hash) VALUES (%s,%s,%s,%s)",
+                (full_name, email, phone, pw_hash),
             )
             conn.commit()
             user_id = cursor.lastrowid
+        finally:
             cursor.close()
             conn.close()
-            session["user"] = {"id": user_id, "full_name": full_name, "email": email, "phone": phone, "role": "customer", "membership_tier": "Prestige Gold", "kyc_status": "Pending"}
-            return redirect(url_for("dashboard_profile"))
 
-        if email in DEMO_USERS:
-            flash("That email address is already registered.")
-            return render_template("register.html")
-        DEMO_USERS[email] = {"id": len(DEMO_USERS) + 1, "full_name": full_name, "email": email, "phone": phone, "password": password, "role": "customer", "membership_tier": "Prestige Gold", "kyc_status": "Pending", "dl_number": "Pending Upload", "dl_expiry": "—"}
-        session["user"] = DEMO_USERS[email]
+        session.clear()
+        session["user_id"] = user_id
+        session.permanent = True
         return redirect(url_for("dashboard_profile"))
     return render_template("register.html")
 
@@ -579,7 +633,6 @@ def admin_dashboard():
         cur.close(); conn.close()
     else:
         total_revenue = sum(float(b["total_paid"]) for b in bookings if b["status"] != "Cancelled")
-        pending_kyc = sum(1 for u in DEMO_USERS.values() if u.get("kyc_status") == "Pending")
     active_count = len([v for v in vehicles if v["status"] == "On Trip"])
     return render_template(
         "admin/dashboard.html",
