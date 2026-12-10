@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Apply for Membership — DriveFlex Prestige{% endblock %}
+{% block content %}
+<div class="container" style="max-width: 520px; padding-top: 54px; padding-bottom: 80px;">
+    <div class="prestige-card-gold">
+        <span class="hero-eyebrow" style="text-align: center;">Join The Club</span>
+        <h1 class="editorial-heading" style="font-size: 1.6rem; text-align: center; margin-bottom: 22px;">Create Prestige Account</h1>
+
+        <form method="POST" style="display: flex; flex-direction: column; gap: 15px;">
+            <div class="form-group">
+                <label>Full Name (As per Driving Licence)</label>
+                <input type="text" name="full_name" class="input-dark" required>
+            </div>
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" name="email" class="input-dark" required>
+            </div>
+            <div class="form-group">
+                <label>Mobile Number</label>
+                <input type="text" name="phone" class="input-dark mono" placeholder="+91 98201 00000" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password" class="input-dark" required>
+            </div>
+            <button type="submit" class="btn-gold" style="width: 100%; padding: 12px;">Create Account & Continue to KYC</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

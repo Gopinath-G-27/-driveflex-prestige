@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Reservation Checkout — DriveFlex Prestige{% endblock %}
+{% block content %}
+<div class="container">
+    <h1 class="editorial-heading" style="font-size: 1.8rem; margin-bottom: 6px;">Reservation Summary & Checkout</h1>
+    <p style="color: var(--text-secondary); margin-bottom: 28px;">Verify your driver credentials and complete your bespoke booking.</p>
+
+    <form method="POST" class="layout-sticky-right">
+        <div style="display: flex; flex-direction: column; gap: 22px;">
+            <div class="prestige-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h3 class="editorial-heading" style="font-size: 1.05rem;">1. Driver Information & Digital KYC</h3>
+                    {% if current_user.kyc_status == 'Verified' %}<span class="badge-green">KYC Verified</span>{% else %}<span class="badge-gold">KYC {{ current_user.kyc_status or 'Pending' }} · Verification Required</span>{% endif %}
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" class="input-dark" value="{{ current_user.full_name if current_user else 'Alexander Sterling' }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" class="input-dark" value="{{ current_user.email if current_user else 'member@driveflex.in' }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Mobile Number</label>
+                        <input type="text" class="input-dark mono" value="{{ current_user.phone if current_user else '+91 98201 55410' }}" required>
+                    </div>
+                </div>
+                <div style="margin-top: 14px; background: #090D16; padding: 14px; border-radius: 10px; border: 1px solid var(--border-gold); display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.9rem;">Driving Licence: <span class="mono" style="color: var(--gold-light);">{{ current_user.dl_number if current_user else 'MH-01-20210083921' }}</span></div>
+                        <div style="font-size: 0.78rem; color: var(--text-secondary);">KYC status: {{ current_user.kyc_status or 'Pending' }} &bull; Licence valid until {{ current_user.dl_expiry or 'Not supplied' }}</div>
+                    </div>
+                    <span class="badge-gold">Approved</span>
+                </div>
+            </div>
+
+            <div class="prestige-card">
+                <h3 class="editorial-heading" style="font-size: 1.05rem; margin-bottom: 16px;">2. Select Payment Method</h3>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px;">
+                    <label class="prestige-card" style="padding: 12px; cursor: pointer; border-color: var(--gold-primary);">
+                        <input type="radio" name="payment_method" value="Card" checked> Credit / Debit Card
+                    </label>
+                    <label class="prestige-card" style="padding: 12px; cursor: pointer;">
+                        <input type="radio" name="payment_method" value="UPI"> UPI / Instant Bank
+                    </label>
+                    <label class="prestige-card" style="padding: 12px; cursor: pointer;">
+                        <input type="radio" name="payment_method" value="Bank Transfer"> Wire / Corporate
+                    </label>
+                </div>
+                <p style="color: var(--text-secondary); font-size: .84rem;">This project currently records a pending payment only. No card number or CVV is collected, and no real payment is processed. A verified payment gateway must be integrated before production use.</p>
+                <div style="margin-top: 14px; display: flex; justify-content: space-between; align-items: center; background: rgba(212,175,55,0.08); padding: 10px 14px; border-radius: 8px; border: 1px dashed var(--gold-primary);">
+                    <span style="font-size: 0.84rem; color: var(--gold-light);">Promo Applied: <strong>{{ promo_code or 'None' }}</strong></span>
+                    <span class="mono" style="color: var(--status-green); font-weight: 700;">-₹{{ "{:,.2f}".format(discount_amount) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <aside class="prestige-card-gold sticky-panel">
+            <h3 class="editorial-heading" style="font-size: 1.05rem; margin-bottom: 14px;">Your Reservation</h3>
+            <img src="{{ vehicle.image_url }}" alt="{{ vehicle.name }}" style="width: 100%; height: 155px; object-fit: cover; border-radius: 10px; margin-bottom: 12px;">
+            <h4 style="font-size: 1.1rem;">{{ vehicle.name }}</h4>
+            <p style="font-size: 0.8rem; color: var(--gold-primary); margin-bottom: 14px;">{{ vehicle.engine_spec }} &bull; {{ vehicle.horsepower }} HP</p>
+
+            <div style="font-size: 0.84rem; color: var(--text-secondary); border-top: 1px solid var(--border-subtle); padding-top: 12px; display: flex; flex-direction: column; gap: 6px;">
+                <div><strong style="color: var(--text-primary);">Pickup:</strong> {{ pickup_date }}</div>
+                <div><strong style="color: var(--text-primary);">Return:</strong> {{ dropoff_date }} ({{ days }} Days)</div>
+            </div>
+
+            <div style="border-top: 1px solid var(--border-subtle); margin-top: 14px; padding-top: 14px; font-size: 0.86rem; display: flex; flex-direction: column; gap: 8px;">
+                <div style="display: flex; justify-content: space-between;">
+                    <span>Base Rental ({{ days }} days)</span>
+                    <span class="mono">₹{{ "{:,.2f}".format(base_amount) }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span>Concierge & Protection</span>
+                    <span class="mono">₹{{ "{:,.2f}".format(addons_amount) }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; color: var(--status-green);">
+                    <span>Coupon / Membership Discount</span>
+                    <span class="mono">-₹{{ "{:,.2f}".format(discount_amount) }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span>GST (18%)</span>
+                    <span class="mono">₹{{ "{:,.2f}".format(tax_amount) }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span>Refundable Security Deposit</span>
+                    <span class="mono">₹{{ "{:,.2f}".format(deposit_amount) }}</span>
+                </div>
+                <div style="border-top: 1px solid var(--border-gold); padding-top: 10px; display: flex; justify-content: space-between; font-size: 1.1rem; font-weight: 700;">
+                    <span>Total Due Now</span>
+                    <span class="mono" style="color: var(--gold-light);">₹{{ "{:,.2f}".format(total_due) }}</span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-gold" style="width: 100%; margin-top: 18px; padding: 13px;">
+                Create Reservation · ₹{{ "{:,.0f}".format(total_due) }} Due
+            </button>
+        </aside>
+    </form>
+</div>
+{% endblock %}

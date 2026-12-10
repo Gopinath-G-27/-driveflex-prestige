@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}{{ vehicle.name }} — DriveFlex Prestige{% endblock %}
+{% block content %}
+<div class="container">
+    <div style="margin-bottom: 18px; font-size: 0.84rem; color: var(--text-secondary);">
+        <a href="{{ url_for('home') }}">Home</a> &rsaquo;
+        <a href="{{ url_for('vehicles_list') }}">Exotic Fleet</a> &rsaquo;
+        <span style="color: var(--gold-primary);">{{ vehicle.name }}</span>
+    </div>
+
+    <div class="layout-sticky-right">
+        <div>
+            <h1 class="editorial-heading" style="font-size: 2rem; margin-bottom: 10px;">{{ vehicle.name }}</h1>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px;">
+                <span class="badge-gold">{{ vehicle.category }}</span>
+                <span class="badge-gold">{{ vehicle.horsepower }} HP</span>
+                <span class="badge-green">★ {{ vehicle.rating }} ({{ vehicle.review_count }} Verified Reviews)</span>
+                <span class="spec-tag mono">Reg: {{ vehicle.plate_number }}</span>
+            </div>
+
+            <div class="prestige-card" style="padding: 12px; margin-bottom: 24px;">
+                <img src="{{ vehicle.image_url }}" alt="{{ vehicle.name }}" style="width: 100%; height: 420px; object-fit: cover; border-radius: 10px;">
+            </div>
+
+            <div class="prestige-card" style="margin-bottom: 24px;">
+                <h3 class="editorial-heading" style="font-size: 1.1rem; margin-bottom: 16px;">Performance & Bespoke Specifications</h3>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+                    <div style="background: #090D16; padding: 14px; border-radius: 10px; border: 1px solid var(--border-subtle);">
+                        <div style="font-size: 0.72rem; color: var(--gold-primary); text-transform: uppercase;">Powertrain</div>
+                        <div style="font-weight: 600; margin-top: 4px;">{{ vehicle.engine_spec }}</div>
+                    </div>
+                    <div style="background: #090D16; padding: 14px; border-radius: 10px; border: 1px solid var(--border-subtle);">
+                        <div style="font-size: 0.72rem; color: var(--gold-primary); text-transform: uppercase;">Acceleration</div>
+                        <div class="mono" style="font-weight: 600; margin-top: 4px;">{{ vehicle.acceleration }}</div>
+                    </div>
+                    <div style="background: #090D16; padding: 14px; border-radius: 10px; border: 1px solid var(--border-subtle);">
+                        <div style="font-size: 0.72rem; color: var(--gold-primary); text-transform: uppercase;">Top Speed</div>
+                        <div class="mono" style="font-weight: 600; margin-top: 4px;">{{ vehicle.top_speed }}</div>
+                    </div>
+                    <div style="background: #090D16; padding: 14px; border-radius: 10px; border: 1px solid var(--border-subtle);">
+                        <div style="font-size: 0.72rem; color: var(--gold-primary); text-transform: uppercase;">Transmission</div>
+                        <div style="font-weight: 600; margin-top: 4px;">{{ vehicle.transmission }}</div>
+                    </div>
+                    <div style="background: #090D16; padding: 14px; border-radius: 10px; border: 1px solid var(--border-subtle);">
+                        <div style="font-size: 0.72rem; color: var(--gold-primary); text-transform: uppercase;">Daily Allowance</div>
+                        <div class="mono" style="font-weight: 600; margin-top: 4px;">{{ vehicle.mileage_limit_km }} km / day</div>
+                    </div>
+                    <div style="background: #090D16; padding: 14px; border-radius: 10px; border: 1px solid var(--border-subtle);">
+                        <div style="font-size: 0.72rem; color: var(--gold-primary); text-transform: uppercase;">Cabin Craft</div>
+                        <div style="font-weight: 600; margin-top: 4px; font-size: 0.85rem;">{{ vehicle.interior_desc }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="prestige-card">
+                <h3 class="editorial-heading" style="font-size: 1.1rem; margin-bottom: 12px;">Prestige Concierge & Policies</h3>
+                <ul style="list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 0.88rem; color: var(--text-secondary);">
+                    <li>&bull; <strong style="color: var(--text-primary);">White-Glove Delivery:</strong> Available to hotel, residence, or private terminal.</li>
+                    <li>&bull; <strong style="color: var(--text-primary);">Fuel Policy:</strong> Delivered full (98 Octane / 100% Charge), return full.</li>
+                    <li>&bull; <strong style="color: var(--text-primary);">Driver Eligibility:</strong> Valid Driving Licence & KYC required (25+ yrs).</li>
+                    <li>&bull; <strong style="color: var(--text-primary);">Cancellation:</strong> Complimentary up to 24 hours before pickup.</li>
+                </ul>
+            </div>
+        </div>
+
+        <aside class="prestige-card-gold sticky-panel" id="reservation-calc" data-daily-rate="{{ vehicle.daily_rate }}" data-deposit="{{ vehicle.security_deposit }}">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 18px;">
+                <div>
+                    <span class="mono" style="font-size: 1.65rem; font-weight: 700; color: var(--gold-light);">₹{{ "{:,.0f}".format(vehicle.daily_rate) }}</span>
+                    <span style="color: var(--text-secondary); font-size: 0.85rem;">/ day</span>
+                </div>
+                <span class="badge-gold">Deposit: ₹{{ "{:,.0f}".format(vehicle.security_deposit) }}</span>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 14px; display:grid; gap:10px;">
+                <label>Pickup date & time
+                    <input type="datetime-local" id="pickup-datetime" class="input-dark" required>
+                </label>
+                <label>Return date & time
+                    <input type="datetime-local" id="dropoff-datetime" class="input-dark" required>
+                </label>
+                <small style="color:var(--text-secondary);">Choose your actual dates. Availability is checked again before the reservation is saved.</small>
+                <input type="hidden" id="calc-days" value="1">
+            </div>
+
+            <div style="border-top: 1px solid var(--border-subtle); padding-top: 14px; margin-bottom: 16px;">
+                <div style="font-size: 0.75rem; color: var(--gold-primary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px;">Exclusive Concierge Add-Ons</div>
+                <label style="display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 8px; cursor: pointer;">
+                    <span><input type="checkbox" id="addon-whiteglove" checked> White-Glove Doorstep Delivery</span>
+                    <span class="mono">₹5,000</span>
+                </label>
+                <label style="display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 8px; cursor: pointer;">
+                    <span><input type="checkbox" id="addon-insurance" checked> Zero-Liability Prestige Cover</span>
+                    <span class="mono">₹4,500/d</span>
+                </label>
+                <label style="display: flex; justify-content: space-between; font-size: 0.86rem; cursor: pointer;">
+                    <span><input type="checkbox" id="addon-chauffeur"> Dedicated Chauffeur Service</span>
+                    <span class="mono">₹12,000/d</span>
+                </label>
+            </div>
+
+            <div style="border-top: 1px solid var(--border-subtle); padding-top: 14px; font-size: 0.88rem; display: flex; flex-direction: column; gap: 8px;">
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-secondary);">Base Rental</span>
+                    <span class="mono" id="out-base">₹3,40,000</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-secondary);">Concierge Add-ons</span>
+                    <span class="mono" id="out-addons">₹23,000</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-secondary);">GST (18%)</span>
+                    <span class="mono" id="out-gst">₹65,340</span>
+                </div>
+                <div style="display: flex; justify-content: space-between;">
+                    <span style="color: var(--text-secondary);">Refundable Deposit</span>
+                    <span class="mono">₹{{ "{:,.0f}".format(vehicle.security_deposit) }}</span>
+                </div>
+                <div style="border-top: 1px solid var(--border-gold); padding-top: 10px; margin-top: 4px; display: flex; justify-content: space-between; font-weight: 700; font-size: 1.05rem;">
+                    <span>Total Estimated Due</span>
+                    <span class="mono" style="color: var(--gold-light);" id="out-total">₹5,78,340</span>
+                </div>
+            </div>
+
+            {% if current_user %}<form method="POST" action="{{ url_for('toggle_favorite', vehicle_id=vehicle.id) }}" style="margin-top:12px;"><button class="btn-outline-gold" style="width:100%;">♡ Save to Favourites</button></form>{% endif %}
+            <div class="form-group" style="margin-top:14px;"><label>Promo Code (optional)</label><input id="promo-code" class="input-dark" type="text" maxlength="40" placeholder="Enter coupon code"></div>
+            <a id="proceed-checkout-btn" data-base-href="{{ url_for('checkout', vehicle_id=vehicle.id) }}" href="#" aria-disabled="true" class="btn-gold" style="width: 100%; margin-top: 18px; padding: 13px;">
+                Proceed to Checkout
+            </a>
+        </aside>
+    </div>
+</div>
+{% endblock %}

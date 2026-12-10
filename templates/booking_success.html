@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Booking Confirmed {{ booking.booking_code }} — DriveFlex Prestige{% endblock %}
+{% block content %}
+<div class="container">
+    <div class="prestige-card-gold" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px;">
+        <div>
+            <span class="badge-gold" style="margin-bottom: 8px;">Reservation Created</span>
+            <h1 class="editorial-heading" style="font-size: 1.85rem;">RESERVATION DETAILS</h1>
+            <p style="color:var(--text-secondary);">Payment status: {{ booking.payment_status or 'Pending' }}. The reservation is not payment-confirmed until a gateway confirms payment.</p>
+            <p class="mono" style="color: var(--gold-light); font-size: 0.95rem;">Reservation Code: {{ booking.booking_code }}</p>
+        </div>
+        <div style="display: flex; gap: 12px;">
+            <a href="{{ url_for('download_invoice', booking_code=booking.booking_code) }}" class="btn-outline-gold">Download Invoice</a>
+            <button onclick="window.print()" class="btn-gold">Print Reservation</button>
+            <a href="{{ url_for('dashboard_trips') }}" class="btn-outline-gold">Go to My Trips</a>
+        </div>
+    </div>
+
+    <div class="layout-sticky-right">
+        <div style="display: flex; flex-direction: column; gap: 22px;">
+            <div class="prestige-card" style="display: grid; grid-template-columns: 240px 1fr; gap: 20px; align-items: center;">
+                <img src="{{ booking.vehicle_image }}" alt="{{ booking.vehicle_name }}" style="width: 100%; height: 160px; object-fit: cover; border-radius: 10px;">
+                <div>
+                    <h3 style="font-size: 1.25rem; margin-bottom: 4px;">{{ booking.vehicle_name }}</h3>
+                    <p class="mono" style="font-size: 0.82rem; color: var(--gold-primary); margin-bottom: 12px;">Plate: {{ booking.plate_number }}</p>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.85rem;">
+                        <div><span style="color: var(--text-muted);">Pickup:</span><br><strong>{{ booking.pickup_datetime }}</strong></div>
+                        <div><span style="color: var(--text-muted);">Drop-off:</span><br><strong>{{ booking.dropoff_datetime }}</strong></div>
+                        <div style="grid-column: span 2;"><span style="color: var(--text-muted);">Prestige Hub:</span> <strong>{{ booking.hub_name }}</strong> ({{ booking.hub_address }})</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="prestige-card">
+                <h3 class="editorial-heading" style="font-size: 1.05rem; margin-bottom: 14px;">Preparation & Handover Protocol</h3>
+                <ol style="padding-left: 20px; color: var(--text-secondary); font-size: 0.9rem; display: flex; flex-direction: column; gap: 8px;">
+                    <li>Present your original physical Driving Licence and KYC ID at the Prestige Lounge.</li>
+                    <li>Arrive 10 minutes prior to scheduled handover or confirm doorstep delivery address with your Concierge.</li>
+                    <li>Complete the digital walkaround odometer & exterior condition check with our hub specialist.</li>
+                    <li>Receive your luxury key fob and enjoy 24/7 dedicated roadside concierge coverage.</li>
+                </ol>
+            </div>
+        </div>
+
+        <aside style="display: flex; flex-direction: column; gap: 20px;">
+            <div class="prestige-card-gold" style="text-align: center;">
+                <h4 class="editorial-heading" style="font-size: 0.95rem; margin-bottom: 12px;">Prestige Digital Pass</h4>
+                <div style="width: 148px; height: 148px; margin: 0 auto 12px; border: 2px solid var(--gold-primary); border-radius: 12px; display: grid; place-items: center; background: #060911;">
+                    <span class="mono" style="color: var(--gold-light); font-size: 0.8rem; padding: 10px;">QR PASS<br>{{ booking.booking_code }}</span>
+                </div>
+                <p style="font-size: 0.8rem; color: var(--text-secondary);">Scan at VIP Lounge for Express Key Handover</p>
+            </div>
+
+            {% if booking.payment_status == 'Pending' and booking.status != 'Cancelled' %}
+            <form method="POST" action="{{ url_for('demo_payment_success', booking_code=booking.booking_code) }}" class="prestige-card" style="margin-bottom:16px;">
+                <p style="font-size:.82rem;color:var(--text-secondary);margin-bottom:10px;">Development demonstration only. This records a simulated payment and does not charge real money.</p>
+                <button type="submit" class="btn-gold" style="width:100%;">Simulate Successful Demo Payment</button>
+            </form>
+            {% endif %}
+            <div class="prestige-card">
+                <h4 class="editorial-heading" style="font-size: 0.95rem; margin-bottom: 12px;">Financial Summary</h4>
+                <div style="font-size: 0.85rem; display: flex; flex-direction: column; gap: 8px;">
+                    <div style="display: flex; justify-content: space-between;"><span>Total Due</span><span class="mono" style="color: var(--gold-light); font-weight: 700;">₹{{ "{:,.2f}".format(booking.total_paid) }}</span></div>
+                    <div style="display:flex;justify-content:space-between;"><span>Payment status</span><strong>{{ booking.payment_status or 'Pending' }}</strong></div>
+                    <div style="display: flex; justify-content: space-between;"><span>Security Deposit</span><span class="badge-gold">{{ booking.deposit_status }}</span></div>
+                    <div style="display: flex; justify-content: space-between;"><span>Payment Method</span><span class="mono">{{ booking.payment_method }}</span></div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Exotic Showroom — DriveFlex Prestige{% endblock %}
+{% block content %}
+<div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px;">
+        <div>
+            <h1 class="editorial-heading" style="font-size: 1.8rem;">{{ vehicles|length }} Masterpieces Available</h1>
+            <p style="color: var(--text-secondary); font-size: 0.9rem;">Inspected, detailed, and ready for immediate white-glove handover.</p>
+        </div>
+        <a href="{{ url_for('vehicles_list') }}" class="btn-outline-gold">Reset Filters</a>
+    </div>
+
+    <div class="layout-sidebar-left">
+        <aside class="prestige-card-gold">
+            <h3 class="editorial-heading" style="font-size: 1rem; margin-bottom: 18px;">Filter Prestige Fleet</h3>
+            <form method="GET" action="{{ url_for('vehicles_list') }}" style="display: flex; flex-direction: column; gap: 16px;">
+                <div class="form-group">
+                    <label>Category</label>
+                    <select name="category" class="select-dark">
+                        {% for cat in ['All', 'Supercars', 'Luxury SUVs', 'Grand Tourers', 'Ultra-Luxury Sedans', 'Chauffeur Elite'] %}
+                            <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Prestige Hub</label>
+                    <select name="hub_id" class="select-dark">
+                        <option value="">All Cities</option>
+                        {% for h in hubs %}
+                            <option value="{{ h.id }}" {% if selected_hub|string == h.id|string %}selected{% endif %}>{{ h.city }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Marque / Brand</label>
+                    <select name="brand" class="select-dark">
+                        {% for b in ['All', 'Aston Martin', 'Rolls-Royce', 'Ferrari', 'Lamborghini', 'Porsche', 'Bentley'] %}
+                            <option value="{{ b }}" {% if selected_brand == b %}selected{% endif %}>{{ b }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Powertrain</label>
+                    <select name="fuel" class="select-dark">
+                        {% for f in ['All', 'Petrol', 'Electric', 'Hybrid'] %}
+                            <option value="{{ f }}" {% if selected_fuel == f %}selected{% endif %}>{{ f }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Max Daily Rate (₹)</label>
+                    <input type="number" name="max_price" class="input-dark mono" value="{{ max_price }}" step="5000">
+                </div>
+
+                <button type="submit" class="btn-gold" style="width: 100%;">Apply Criteria</button>
+            </form>
+        </aside>
+
+        <section class="fleet-grid" style="grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));">
+            {% for v in vehicles %}
+            <div class="vehicle-card">
+                <div class="vehicle-img-wrap" style="height: 245px;">
+                    <span class="rating-pill">★ {{ v.rating }} &bull; {{ v.hub_name }}</span>
+                    <img src="{{ v.image_url }}" alt="{{ v.name }}">
+                </div>
+                <div class="vehicle-body">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <h3 style="font-size: 1.25rem;">{{ v.name }}</h3>
+                            {% if v.status == 'Available' %}
+                                <span class="badge-green">Available</span>
+                            {% else %}
+                                <span class="badge-amber">{{ v.status }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="spec-tags">
+                            <span class="spec-tag">{{ v.engine_spec }}</span>
+                            <span class="spec-tag">{{ v.horsepower }} HP</span>
+                            <span class="spec-tag">{{ v.acceleration }}</span>
+                            <span class="spec-tag">{{ v.seating }} Seats</span>
+                        </div>
+                    </div>
+
+                    <div style="border-top: 1px solid var(--border-subtle); padding-top: 16px; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <span class="mono" style="font-size: 1.3rem; font-weight: 700; color: var(--gold-light);">₹{{ "{:,.0f}".format(v.daily_rate) }}</span>
+                            <span style="font-size: 0.82rem; color: var(--text-muted);">/ day</span>
+                            <div class="mono" style="font-size: 0.76rem; color: var(--text-secondary);">4-Day Est: ₹{{ "{:,.0f}".format(v.daily_rate * 4) }}</div>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <a href="{{ url_for('vehicle_details', vehicle_id=v.id) }}" class="btn-outline-gold">View Specs</a>
+                            <a href="{{ url_for('checkout', vehicle_id=v.id) }}" class="btn-gold">Reserve Now</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </section>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Fleet Management — DriveFlex Prestige{% endblock %}
+{% block content %}
+<div class="portal-shell">
+    <aside class="portal-sidebar">
+        <div class="prestige-card" style="padding: 16px;">
+            <span class="badge-gold">ADMIN PORTAL</span>
+            <div style="font-weight: 700; margin-top: 8px;">{{ current_user.full_name }}</div>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}">Overview / Analytics</a>
+            <a href="{{ url_for('admin_vehicles') }}" class="active">Fleet Management</a>
+            <a href="{{ url_for('admin_inspections', booking_code='DFP-74021-MB') }}">Inspections & Returns</a>
+            <a href="{{ url_for('logout') }}">Sign Out</a>
+        </nav>
+    </aside>
+
+    <div class="portal-main">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+            <div>
+                <h1 class="editorial-heading" style="font-size: 1.75rem;">Fleet Management</h1>
+                <p style="color: var(--text-secondary);">Manage exotic vehicles, registration plates, hub assignments, and daily tariffs.</p>
+            </div>
+        </div>
+
+        <div class="prestige-card-gold" style="margin-bottom: 26px;">
+            <h3 class="editorial-heading" style="font-size: 1rem; margin-bottom: 14px;">+ Add New Prestige Vehicle</h3>
+            <form method="POST" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+                <input type="text" name="name" class="input-dark" placeholder="Model (e.g. 2025 McLaren 750S)" required>
+                <input type="text" name="brand" class="input-dark" placeholder="Brand (e.g. McLaren)" required>
+                <select name="category" class="select-dark">
+                    <option value="Supercars">Supercars</option>
+                    <option value="Luxury SUVs">Luxury SUVs</option>
+                    <option value="Grand Tourers">Grand Tourers</option>
+                    <option value="Ultra-Luxury Sedans">Ultra-Luxury Sedans</option>
+                    <option value="Chauffeur Elite">Chauffeur Elite</option>
+                </select>
+                <input type="text" name="plate_number" class="input-dark mono" placeholder="Plate (MH-01-DF-0750)" required>
+                <input type="number" name="daily_rate" class="input-dark mono" placeholder="Daily Rate ₹ (e.g. 90000)" required>
+                <input type="text" name="engine_spec" class="input-dark" placeholder="Engine (4.0L V8 Twin-Turbo)" required>
+                <input type="number" name="horsepower" class="input-dark mono" placeholder="HP (e.g. 740)" required>
+                <button type="submit" class="btn-gold">Add to Fleet</button>
+            </form>
+        </div>
+
+        <div class="prestige-card">
+            <table class="prestige-table">
+                <thead>
+                    <tr>
+                        <th>Vehicle</th>
+                        <th>Registration</th>
+                        <th>Assigned Hub</th>
+                        <th>Daily Rate</th>
+                        <th>Odometer</th>
+                        <th>Status</th><th>Pricing / Status</th><th>Edit</th><th>Delete</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in vehicles %}
+                    <tr>
+                        <td><strong>{{ v.name }}</strong><br><span style="font-size: 0.78rem; color: var(--text-secondary);">{{ v.category }} &bull; {{ v.horsepower }} HP</span></td>
+                        <td class="mono">{{ v.plate_number }}</td>
+                        <td>{{ v.hub_name }}</td>
+                        <td class="mono" style="color: var(--gold-light);">₹{{ "{:,.0f}".format(v.daily_rate) }}/day</td>
+                        <td class="mono">{{ "{:,}".format(v.odometer_km) }} km ({{ v.utilization_pct }}%)</td>
+                        <td>
+                            {% if v.status == 'Available' %}
+                                <span class="badge-green">Available</span>
+                            {% else %}
+                                <span class="badge-amber">{{ v.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td><form method="POST" action="{{ url_for('admin_update_vehicle', vehicle_id=v.id) }}" style="display:flex;gap:6px;flex-wrap:wrap;"><input class="input-dark mono" style="width:110px;" type="number" min="1" step="0.01" name="daily_rate" value="{{ v.daily_rate }}"><select class="select-dark" name="status"><option {% if v.status=='Available' %}selected{% endif %}>Available</option><option {% if v.status=='On Trip' %}selected{% endif %}>On Trip</option><option {% if v.status=='Maintenance' %}selected{% endif %}>Maintenance</option><option {% if v.status=='Retired' %}selected{% endif %}>Retired</option></select><button class="btn-outline-gold">Save</button></form></td>
+                        <td><a class="btn-outline-gold" href="{{ url_for('admin_edit_vehicle',vehicle_id=v.id) }}">Edit Details</a></td>
+                        <td><form method="POST" action="{{ url_for('admin_delete_vehicle', vehicle_id=v.id) }}" onsubmit="return confirm('Delete vehicle only if it has no booking history?')"><button class="btn-danger-outline">Delete</button></form></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

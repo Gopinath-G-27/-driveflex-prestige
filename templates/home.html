@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero-section">
+    <div class="hero-content">
+        <span class="hero-eyebrow">Bespoke Exotic & Chauffeur Mobility</span>
+        <h1 class="hero-title">THE PINNACLE OF LUXURY ON THE ROAD</h1>
+        <p class="hero-subtitle">
+            Curated supercars, ultra-luxury grand tourers, and executive chauffeur fleets delivered directly to your residence, hotel, or private jet terminal.
+        </p>
+
+        <form action="{{ url_for('vehicles_list') }}" method="GET" class="concierge-search-bar">
+            <div class="form-group">
+                <label>Pickup Lounge / City</label>
+                <select name="hub_id" class="select-dark">
+                    <option value="">All Prestige Hubs</option>
+                    {% for h in hubs %}
+                        <option value="{{ h.id }}">{{ h.city }} — {{ h.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Pickup & Return Window</label>
+                <input type="text" class="input-dark mono" value="15 Dec 2026, 10:00 AM  →  19 Dec 2026, 05:00 PM" readonly>
+            </div>
+            <div class="form-group">
+                <label>Vehicle Class</label>
+                <select name="category" class="select-dark">
+                    <option value="All">All Masterpieces</option>
+                    <option value="Supercars">Supercars</option>
+                    <option value="Luxury SUVs">Luxury SUVs</option>
+                    <option value="Grand Tourers">Grand Tourers</option>
+                    <option value="Ultra-Luxury Sedans">Ultra-Luxury Sedans</option>
+                    <option value="Chauffeur Elite">Chauffeur Elite</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-gold" style="height: 44px; padding: 0 28px;">Explore Prestige Fleet</button>
+        </form>
+    </div>
+</section>
+
+<div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: end; margin-bottom: 24px;">
+        <div>
+            <span class="hero-eyebrow" style="margin-bottom: 4px;">Curated Experiences</span>
+            <h2 class="editorial-heading" style="font-size: 1.65rem;">Choose Your Experience</h2>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="{{ url_for('vehicles_list', category='Supercars') }}" class="badge-gold">Supercars</a>
+            <a href="{{ url_for('vehicles_list', category='Luxury SUVs') }}" class="badge-gold">Luxury SUVs</a>
+            <a href="{{ url_for('vehicles_list', category='Grand Tourers') }}" class="badge-gold">Grand Tourers</a>
+            <a href="{{ url_for('vehicles_list', category='Chauffeur Elite') }}" class="badge-gold">Chauffeur Driven</a>
+        </div>
+    </div>
+
+    <div class="fleet-grid">
+        {% for v in featured_vehicles %}
+        <div class="vehicle-card">
+            <div class="vehicle-img-wrap">
+                <span class="rating-pill">★ {{ v.rating }} ({{ v.review_count }})</span>
+                <img src="{{ v.image_url }}" alt="{{ v.name }}">
+            </div>
+            <div class="vehicle-body">
+                <div>
+                    <span style="font-size: 0.72rem; color: var(--gold-primary); text-transform: uppercase; letter-spacing: 0.1em;">{{ v.category }}</span>
+                    <h3 style="font-size: 1.12rem; margin-top: 4px;">{{ v.name }}</h3>
+                    <div class="spec-tags">
+                        <span class="spec-tag">{{ v.engine_spec }}</span>
+                        <span class="spec-tag">{{ v.horsepower }} HP</span>
+                        <span class="spec-tag">{{ v.fuel_type }}</span>
+                    </div>
+                </div>
+                <div style="border-top: 1px solid var(--border-subtle); padding-top: 14px; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <span class="mono" style="font-size: 1.18rem; font-weight: 700; color: var(--gold-light);">₹{{ "{:,.0f}".format(v.daily_rate) }}</span>
+                        <span style="font-size: 0.78rem; color: var(--text-muted);">/ day</span>
+                    </div>
+                    <a href="{{ url_for('vehicle_details', vehicle_id=v.id) }}" class="btn-gold">Reserve Vehicle</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <section id="hubs" style="margin-top: 56px;">
+        <h2 class="editorial-heading" style="font-size: 1.45rem; margin-bottom: 20px;">Prestige Concierge Lounges</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px;">
+            {% for h in hubs %}
+            <div class="prestige-card">
+                <span class="badge-gold" style="margin-bottom: 10px;">{{ h.city }}</span>
+                <h4 style="margin-bottom: 6px;">{{ h.name }}</h4>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px;">{{ h.address }}</p>
+                <p class="mono" style="font-size: 0.78rem; color: var(--gold-primary);">{{ h.open_hours }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}

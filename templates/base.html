@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}DriveFlex Prestige — Exotic & Luxury Mobility{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/prestige.css') }}">
+</head>
+<body>
+    <div class="top-ribbon">
+        Complimentary White-Glove Doorstep & Private Terminal Delivery Across Mumbai, Bengaluru, Delhi & Chennai
+    </div>
+
+    <header class="navbar">
+        <a href="{{ url_for('home') }}" class="brand-logo">
+            <div class="brand-crown">DF</div>
+            <div>
+                <span class="brand-title">DRIVEFLEX</span>
+                <span class="brand-sub">Prestige</span>
+            </div>
+        </a>
+
+        <nav class="nav-links">
+            <a href="{{ url_for('vehicles_list') }}">Exotic Fleet</a>
+            <a href="{{ url_for('vehicles_list', category='Chauffeur Elite') }}">Chauffeur Services</a>
+            <a href="{{ url_for('home') }}#hubs">Prestige Hubs</a>
+            {% if current_user %}<a href="{{ url_for('dashboard_trips') }}">Member Portal</a>{% endif %}
+            {% if current_user and current_user.role in ['admin','staff'] %}<a href="{{ url_for('admin_dashboard') }}">Admin Console</a>{% endif %}
+        </nav>
+
+        <div class="nav-actions">
+            {% if current_user %}
+                <span class="badge-gold">{{ current_user.full_name }} ({{ current_user.membership_tier }})</span>
+                <a href="{{ url_for('logout') }}" class="btn-outline-gold">Sign Out</a>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="btn-outline-gold">Member Login</a>
+                <a href="{{ url_for('vehicles_list') }}" class="btn-gold">Reserve Fleet</a>
+            {% endif %}
+        </div>
+    </header>
+
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div class="container" style="padding-bottom: 0;">
+                {% for msg in messages %}
+                    <div class="flash-banner">{{ msg }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <p style="color: var(--gold-light); font-family: var(--font-serif); letter-spacing: 0.1em; margin-bottom: 6px;">DRIVEFLEX PRESTIGE MOTORING CLUB</p>
+        <p>24/7 Bespoke Concierge: +91 800-555-3539 &bull; Transparent GST Billing &bull; Insured Exotic Fleet</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/prestige.js') }}"></script>
+</body>
+</html>

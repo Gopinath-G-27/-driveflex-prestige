@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Profile & Digital KYC — DriveFlex Prestige{% endblock %}
+{% block content %}
+<div class="portal-shell">
+    <aside class="portal-sidebar">
+        <div class="prestige-card" style="padding: 16px;">
+            <div style="font-weight: 700;">{{ user.full_name }}</div>
+            <span class="badge-gold" style="margin-top: 6px;">{{ user.membership_tier }}</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('dashboard_trips') }}">My Reservations & Trips</a>
+            <a href="{{ url_for('dashboard_profile') }}" class="active">Profile & Digital KYC</a>
+            <a href="{{ url_for('vehicles_list') }}">Browse Exotic Fleet</a>
+            <a href="{{ url_for('logout') }}">Sign Out</a>
+        </nav>
+    </aside>
+
+    <div class="portal-main">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+            <div>
+                <h1 class="editorial-heading" style="font-size: 1.75rem;">Profile & Digital KYC Verification</h1>
+                <p style="color: var(--text-secondary);">Manage your membership profile, driving licence credentials, and security clearance.</p>
+            </div>
+            <span class="badge-green" style="font-size: 0.85rem; padding: 7px 14px;">Verification Status: {{ user.kyc_status }}</span>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 22px;">
+            <div class="prestige-card">
+                <h3 class="editorial-heading" style="font-size: 1.05rem; margin-bottom: 16px;">Personal Information</h3>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" name="full_name" class="input-dark" value="{{ user.full_name }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" class="input-dark" value="{{ user.email }}" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label>Mobile Number</label>
+                        <input type="text" name="phone" class="input-dark mono" value="{{ user.phone }}" required>
+                    </div>
+                    <div class="form-group" style="grid-column: span 3;">
+                        <label>Residential / Concierge Delivery Address</label>
+                        <input type="text" name="address" class="input-dark" value="{{ user.address or '' }}">
+                    </div>
+                </div>
+            </div>
+
+            <div class="prestige-card-gold">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h3 class="editorial-heading" style="font-size: 1.05rem;">Driving Licence & Identity (KYC)</h3>
+                    <span class="badge-gold">Exotic Supercar Endorsement</span>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 16px;">
+                    <div class="form-group">
+                        <label>Driving Licence Number</label>
+                        <input type="text" name="dl_number" class="input-dark mono" value="{{ user.dl_number or '' }}" placeholder="MH-01-20210083921" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Licence Valid Until</label>
+                        <input type="text" name="dl_expiry" class="input-dark mono" value="{{ user.dl_expiry or '2032-09-24' }}" required>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;">
+                    <div class="form-group">
+                        <label>Upload Licence Front</label>
+                        <input type="file" name="dl_front" class="input-dark">
+                    </div>
+                    <div class="form-group">
+                        <label>Upload Licence Back</label>
+                        <input type="file" name="dl_back" class="input-dark">
+                    </div>
+                    <div class="form-group">
+                        <label>Upload Aadhaar / Passport</label>
+                        <input type="file" name="id_proof" class="input-dark">
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <button type="submit" class="btn-gold" style="padding: 13px 28px;">Save Profile & Submit Documents</button>
+            </div>
+        <p style="font-size:.8rem;color:var(--text-secondary);margin-top:10px;">Uploaded driving licence and ID files are marked Pending until an administrator reviews them. Allowed file types: JPG, PNG and PDF.</p></form>
+    </div>
+</div>
+{% endblock %}
